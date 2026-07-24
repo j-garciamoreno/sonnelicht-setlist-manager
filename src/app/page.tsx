@@ -1,65 +1,94 @@
-import Image from "next/image";
+import Link from "next/link";
+import { getSetlistsWithStats } from "@/lib/data";
+import { formatDuration, formatEventDate } from "@/lib/format";
+import { createSetlistAction } from "./actions";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const setlists = await getSetlistsWithStats();
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <div className="flex flex-col gap-8">
+      <section>
+        <h1 className="text-2xl font-bold">Repertorios</h1>
+        <p className="mt-1 text-sm text-neutral-400">
+          Armá y organizá los setlists de Sonnelicht.
+        </p>
+      </section>
+
+      <form
+        action={createSetlistAction}
+        className="flex flex-col gap-3 rounded-lg border border-neutral-800 bg-neutral-900 p-4 sm:flex-row sm:items-end"
+      >
+        <label className="flex-1 text-sm">
+          <span className="mb-1 block text-neutral-400">Venue</span>
+          <input
+            type="text"
+            name="venueName"
+            required
+            placeholder="Ej: Teatro Vorterix"
+            className="w-full rounded border border-neutral-700 bg-neutral-950 px-3 py-2 outline-none focus:border-red-600"
+          />
+        </label>
+        <label className="flex-1 text-sm">
+          <span className="mb-1 block text-neutral-400">Ciudad / provincia / país</span>
+          <input
+            type="text"
+            name="venueLocation"
+            placeholder="Ej: CABA, Argentina"
+            className="w-full rounded border border-neutral-700 bg-neutral-950 px-3 py-2 outline-none focus:border-red-600"
+          />
+        </label>
+        <label className="text-sm">
+          <span className="mb-1 block text-neutral-400">Fecha</span>
+          <input
+            type="date"
+            name="eventDate"
+            required
+            className="w-full rounded border border-neutral-700 bg-neutral-950 px-3 py-2 outline-none focus:border-red-600"
+          />
+        </label>
+        <button
+          type="submit"
+          className="rounded bg-red-700 px-4 py-2 text-sm font-semibold hover:bg-red-600"
+        >
+          Crear repertorio
+        </button>
+      </form>
+
+      {setlists.length === 0 ? (
+        <p className="text-neutral-500">
+          Todavía no hay repertorios creados. Creá el primero arriba.
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {setlists.map((s) => (
+            <li
+              key={s.id}
+              className="flex items-center justify-between gap-3 rounded-lg border border-neutral-800 bg-neutral-900 px-4 py-3 hover:border-red-700"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+              <Link href={`/setlists/${s.id}`} className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{s.venueName}</p>
+                <p className="truncate text-xs text-neutral-400">
+                  {s.venueLocation ? `${s.venueLocation} · ` : ""}
+                  {formatEventDate(s.eventDate)}
+                  {" · "}
+                  {s.songCount} {s.songCount === 1 ? "canción" : "canciones"}
+                  {" · "}
+                  {formatDuration(s.totalSeconds)}
+                </p>
+              </Link>
+              <Link
+                href={`/setlists/${s.id}/edit`}
+                className="shrink-0 rounded border border-neutral-700 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-800"
+              >
+                Editar
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
